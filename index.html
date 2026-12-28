@@ -180,7 +180,7 @@ function intro(){document.body.classList.remove("playing");const inp=el("input")
  app.replaceChildren(picture(),
  el("h2",0,"帮小男孩接苹果！\nHelp the boy catch the apples."),
  inp,warn,el("button","main","开始 Start",go),
- el("p",0,"拖动接苹果 · Drag to catch"))}
+ el("p",0,"拖动接苹果 · Drag to catch"),...(SENDS?[el("p",0,"名字和成绩会发给老师 · Your name and score go to your teacher")]:[]))}
 const KEY="hsk3-l4-ranking-2";let memory=[];
 function load(){try{const r=JSON.parse(localStorage.getItem(KEY)||"[]");return Array.isArray(r)?r:memory}catch(e){return memory}}
 function save(r){memory=r;try{localStorage.setItem(KEY,JSON.stringify(r))}catch(e){}}
@@ -193,7 +193,12 @@ function ranking(name,score){const all=load(),old=all.find(r=>r.name===name);
   row.append(el("span",0,["🥇","🥈","🥉"][i]||i+1),el("span","who",r.name),track,el("span","pts",r.score));t.append(row)});
  let sure=false;const clr=el("button",0,"清空排行榜 Clear ranking",()=>{if(!sure){sure=true;clr.textContent="再点一次确认 Tap again to clear";return}save([]);box.remove()});
  box.append(el("h2",0,"🏆 排行榜 Ranking"),el("p",0,"本机最高分 Best scores on this device"),t,clr);return box}
-function finish(win){st.playing=false;dir=0;cancelAnimationFrame(raf);document.body.classList.remove("playing");
+// results go to the teacher's Google Form, only from the GitHub Pages copy
+const FORM="https://docs.google.com/forms/d/e/1FAIpQLScy_6BAoESm8JnIPPjvyPV90gYvLBoZ1ZxwhlTumg6TTdFwrA/formResponse";
+const SENDS=location.hostname.endsWith(".github.io");
+function send(){if(!SENDS)return;const done=COUNTS.slice(0,st.level-1).reduce((a,b)=>a+b,0)+st.i;
+ fetch(FORM,{method:"POST",mode:"no-cors",keepalive:true,body:new URLSearchParams({"entry.1073190969":st.name,"entry.1420250861":st.score+" ("+done+"/20)"})}).catch(()=>{})}
+function finish(win){send();st.playing=false;dir=0;cancelAnimationFrame(raf);document.body.classList.remove("playing");
  if(win===null)return results(win);
  sfx(win?"win":"lose");
  let done=false,timer=0;const go=()=>{if(done)return;done=true;clearTimeout(timer);results(win)};
@@ -217,7 +222,7 @@ function results(win){document.body.classList.remove("playing");
   const no=()=>copy.textContent="请截图 Please take a screenshot";
   navigator.clipboard?navigator.clipboard.writeText(report).then(()=>copy.textContent="✅ 已复制 Copied",no):no()});
  const chart=ranking(st.name,st.score);if(win===true)app.append(chart);
- app.append(card,el("p",0,"把成绩发给老师。Send this result to your teacher (paste it or send a screenshot)."),copy);
+ app.append(card,el("p",0,SENDS?"成绩会自动发给老师 · Sent to your teacher automatically":"把成绩发给老师。Send this result to your teacher (paste it or send a screenshot)."),copy);
  if(st.missed.length){app.append(el("h2",0,"再复习一下 Review these"));const t=el("table");
   st.missed.forEach(z=>{const r=el("tr");r.onclick=()=>say(z);word(z).forEach(x=>r.append(el("td",0,x)));t.append(r)});
   app.append(t,el("p",0,"Tap a row to hear it."))}
