@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HSK3 第4课生词 · Lesson 4 Apple Catch</title>
+<meta name="claude:search" content="A Chinese vocabulary arcade game for HSK3 Lesson 4. Move a boy left and right to catch the falling apple that carries the right word, reading an English meaning and catching the matching hanzi. Cartoon orchard with hearts, score and a review list.">
+<style>
+:root{--bg:#fff7ec;--card:#fff;--ink:#2b2b33;--mute:#7a7680;--line:#eadfce;--acc:#e8590c;--ok:#2b8a3e;--no:#c92a2a}
+@media (prefers-color-scheme:dark){:root{--bg:#1c1a1f;--card:#29262e;--ink:#f3eefb;--mute:#a9a3b2;--line:#3d3945;--acc:#ff8a3d;--ok:#69db7c;--no:#ff8787}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,"PingFang SC","Noto Sans SC",sans-serif}
+main{max-width:520px;margin:0 auto;padding:16px}
+h1{margin:0;font-size:22px}
+p{color:var(--mute);margin:6px 0}
+.bar{display:flex;justify-content:space-between;margin:14px 0;font-weight:600}
+button{font:inherit;color:var(--ink);background:var(--card);border:2px solid var(--line);border-radius:14px;padding:12px 8px;cursor:pointer}
+.main{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700;width:100%;margin-top:16px}
+.q{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:10px;text-align:center;font-size:20px;min-height:84px}
+.q small{display:block;color:var(--mute);font-size:14px}
+.bar{display:flex;justify-content:space-between;margin:10px 0;font-weight:600}
+canvas{display:block;width:min(100%,max(260px,calc((100vh - 340px) * .833)));margin-inline:auto;border-radius:18px;margin-top:10px;touch-action:none;cursor:pointer}
+.pad{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.ctl{display:grid;grid-template-columns:1fr 1fr auto;gap:10px;margin-top:10px}
+input{font:inherit;width:100%;padding:12px;margin-top:8px;border:2px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink)}
+.warn{color:var(--no)}
+.report{white-space:pre-line;text-align:left;font-size:18px;margin-top:12px}
+.me{color:var(--acc);font-weight:700}
+body.playing h1{display:none}
+body.playing main{padding-top:8px}
+.how{text-align:center;font-size:13px;color:var(--mute)}
+body.playing .bar{margin:6px 0}
+body.playing .q{min-height:0;padding:6px}
+body.playing canvas{margin-top:8px;width:min(100%,max(260px,calc((100vh - 210px) * .833)))}
+body.playing .ctl{margin-top:8px}
+body.playing .ctl button{padding:8px}
+.stop{border-color:var(--no);color:var(--no)}
+.pad button{font-size:24px;touch-action:none;user-select:none;-webkit-user-select:none}
+table{width:100%;border-collapse:collapse;margin-top:10px}
+td{border-bottom:1px solid var(--line);padding:8px 4px}
+h1,h2,p,.q,.report{text-align:center}
+canvas.hero{width:100%;cursor:default;touch-action:auto}
+.cheer{font-size:28px;color:var(--acc);animation:pop .6s ease-out}
+@keyframes pop{0%{transform:scale(.3)}70%{transform:scale(1.12)}100%{transform:scale(1)}}
+.chart{margin:10px 0}
+.row{display:grid;grid-template-columns:32px minmax(0,90px) 1fr 40px;gap:8px;align-items:center;margin:8px 0}
+.who{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.track{height:22px;background:var(--line);border-radius:11px;overflow:hidden}
+.fillbar{height:100%;background:#4c9a3a;border-radius:11px;animation:grow .8s ease-out backwards}
+.me .fillbar{background:var(--acc)}
+.pts{text-align:right}
+@keyframes grow{from{width:0}}
+@media (prefers-reduced-motion:reduce){.cheer,.fillbar{animation:none}}
+h1 small{display:block;margin-top:2px;font-size:.7em;font-weight:600;color:var(--mute)}
+h2{white-space:pre-line}
+.over{font-size:36px;color:var(--no);letter-spacing:2px;animation:pop .6s ease-out}
+@media (prefers-reduced-motion:reduce){.over{animation:none}}
+</style>
+</head>
+<body>
+<main>
+<h1>HSK3 第4课生词 · 接苹果<small>Lesson 4 Vocabulary · Apple Catch</small></h1>
+<div id="app"></div>
+</main>
+<script>
+const W=[
+["总是","zǒngshì","always"],["舒服","shūfu","comfortable"],["新鲜","xīnxiān","fresh"],["超市","chāoshì","supermarket"],
+["聪明","cōngming","clever"],["努力","nǔlì","hard-working"],["热情","rèqíng","warm, enthusiastic"],["句子","jùzi","sentence"],
+["认真","rènzhēn","serious, careful"],["回答","huídá","to answer"],["复习","fùxí","to review"],["年级","niánjí","grade (school)"],
+["介绍","jièshào","to introduce"],["运动","yùndòng","to exercise"],["爬山","pá shān","to climb a mountain"],["打算","dǎsuàn","to plan"],
+["做客","zuòkè","to visit as a guest"],["篮球","lánqiú","basketball"],["漂亮","piàoliang","pretty"],["比赛","bǐsài","match, competition"]];
+const app=document.getElementById("app");
+const COUNTS=[7,7,6],SPEEDS=[65,150,170];
+const mix=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const word=z=>W.find(w=>w[0]===z);
+function el(tag,cls,text,on){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;if(on)e.onclick=on;return e}
+function say(t){if(!window.speechSynthesis)return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang="zh-CN";u.rate=.8;speechSynthesis.speak(u)}
+let st={playing:false,level:1,i:0,score:0,hearts:3,streak:0,list:[],missed:[]};
+let apples=[],boyX=200,target=null,dir=0,answer="",msg="",msgT=0,paused=false,raf=0,last=0,walk=0,cv,cx,hud,q;
+let ac,muted=false;
+function sfx(name){if(muted)return;const A=window.AudioContext||window.webkitAudioContext;if(!A)return;
+ try{ac=ac||new A();ac.resume();
+ const tunes={start:[[392,0],[523,.1],[659,.2]],good:[[660,0],[880,.09],[1320,.18]],bad:[[220,0],[150,.14]],drop:[[300,0],[180,.08]],level:[[523,0],[659,.12],[784,.24],[1047,.36]],win:[[523,0],[659,.15],[784,.3],[1047,.45],[784,.6],[1047,.75]],lose:[[392,0],[330,.2],[262,.4]]};
+ for(const [f,t] of tunes[name]){const o=ac.createOscillator(),g=ac.createGain(),at=ac.currentTime+t;o.type=name==="bad"?"sawtooth":"triangle";o.frequency.value=f;g.gain.setValueAtTime(.18,at);g.gain.exponentialRampToValueAtTime(.001,at+.18);o.connect(g).connect(ac.destination);o.start(at);o.stop(at+.2)}}catch(e){}}
+// background music: a short original loop, silent when paused, stopped or muted
+const MELODY=[523,659,784,659,880,784,659,0,587,698,880,698,784,659,523,0],BASS=[131,196,175,196];
+let beat=0;
+function note(f,len,vol,type){const o=ac.createOscillator(),g=ac.createGain(),at=ac.currentTime;o.type=type;o.frequency.value=f;g.gain.setValueAtTime(vol,at);g.gain.exponentialRampToValueAtTime(.001,at+len);o.connect(g).connect(ac.destination);o.start(at);o.stop(at+len)}
+setInterval(()=>{if(!ac||ac.state!=="running"||muted||paused||!st.playing||document.hidden)return;
+ const f=MELODY[beat%16];if(f)note(f,.2,.05,"square");if(beat%4===0)note(BASS[beat/4%4],.5,.09,"triangle");beat++},220);
+function setPause(p){paused=p;dir=0;target=null;const b=document.getElementById("pause");if(b)b.textContent=p?"▶️ 继续 Resume":"⏸ 暂停 Pause"}
+let player="";
+function start(){sfx("start");st={name:player,playing:true,level:1,i:0,score:0,hearts:3,streak:0,list:[],missed:[]};level();play()}
+function level(){st.i=0;if(st.level===1)st.order=mix(W).map(w=>w[0]);const from=COUNTS.slice(0,st.level-1).reduce((a,b)=>a+b,0);st.list=st.order.slice(from,from+COUNTS[st.level-1])}
+function play(){app.replaceChildren();hud=el("div","bar");q=el("div","q");cv=el("canvas");cv.width=400;cv.height=480;cx=cv.getContext("2d");
+ const move=e=>{if(paused){if(e.type==="pointerdown")setPause(false);return}const r=cv.getBoundingClientRect();target=(e.clientX-r.left)*400/r.width};
+ cv.onpointerdown=move;cv.onpointermove=move;
+ const ctl=el("div","ctl"),pb=el("button",0,"",()=>setPause(!paused));pb.id="pause";
+ const sb=el("button","stop","⏹ 停止 Stop",()=>finish(null)),mb=el("button",0,muted?"🔇":"🔊",()=>{muted=!muted;mb.textContent=muted?"🔇":"🔊"});mb.setAttribute("aria-label","Sound on or off");
+ ctl.append(pb,sb,mb);
+ app.append(el("div","how","拖动接苹果 · Drag to catch"),hud,q,cv,ctl);document.body.classList.add("playing");setPause(false);msg="";msgT=0;round();cancelAnimationFrame(raf);last=performance.now();raf=requestAnimationFrame(loop)}
+function info(){hud.replaceChildren(el("span",0,"第 "+st.level+" / 3 关 · 第 "+(COUNTS.slice(0,st.level-1).reduce((a,b)=>a+b,0)+st.i+1)+"/20 题"),el("span",0,"⭐ "+st.score),el("span",0,"❤️".repeat(st.hearts)))}
+function round(){info();q.replaceChildren();const item=st.list[st.i];
+ answer=item;const w=word(item);q.append("接住： "+w[2],el("small",0,w[1]))
+ drop()}
+function drop(){const words=mix([answer,...mix(W.map(w=>w[0]).filter(z=>z!==answer)).slice(0,4)]),lanes=mix([42,121,200,279,358]);
+ apples=words.map((z,k)=>({z,x:lanes[k],y:60-k*80}))}
+function miss(){if(!st.missed.includes(answer))st.missed.push(answer)}
+function flash(t){msg=t;msgT=1.8}
+function next(){if(++st.i>=COUNTS[st.level-1]){if(st.level===3)return finish(true);st.level++;level();flash("进入第 "+st.level+" 关！");sfx("level")}round()}
+function caught(a){const w=word(answer);
+ if(a.z===answer){sfx("good");st.streak++;st.score+=10+Math.min(st.streak-1,5);flash("对了！"+w[0]+" "+w[1]);say(answer);next()}
+ else{sfx("bad");st.streak=0;st.hearts--;miss();flash("不对，这是 "+a.z+" ("+word(a.z)[2]+")");apples=apples.filter(x=>x!==a);info();if(!st.hearts)finish(false)}}
+function update(dt){msgT-=dt;
+ let v=dir;if(!v&&target!=null&&Math.abs(target-boyX)>4)v=Math.sign(target-boyX);
+ if(v){boyX=Math.max(35,Math.min(365,boyX+v*Math.min(520*dt,dir?99:Math.abs(target-boyX))));walk+=dt*12}
+ for(const a of apples){a.y+=SPEEDS[st.level-1]*dt;
+  if(a.y>312&&a.y<356&&Math.abs(a.x-boyX)<38){caught(a);return}}
+ if(apples.some(a=>a.z===answer&&a.y>450)){st.streak=0;sfx("drop");flash("苹果掉了！再来一次");drop()}
+ apples=apples.filter(a=>a.y<=450)}
+function oval(x,y,rx,ry,c){cx.fillStyle=c;cx.beginPath();cx.ellipse(x,y,rx,ry,0,0,7);cx.fill()}
+function line(c,w,...p){cx.strokeStyle=c;cx.lineWidth=w;cx.lineCap="round";cx.beginPath();cx.moveTo(p[0],p[1]);for(let i=2;i<p.length;i+=2)cx.lineTo(p[i],p[i+1]);cx.stroke()}
+function draw(){
+ cx.fillStyle="#bfe7ff";cx.fillRect(0,0,400,480);
+ cx.fillStyle="#7cc34a";cx.fillRect(0,440,400,40);
+ [[30,5,75],[110,-5,70],[200,8,80],[290,-5,70],[370,5,75]].forEach(t=>oval(t[0],t[1],t[2],45,"#4c9a3a"));
+ for(const a of apples){if(a.y<-30)continue;
+  oval(a.x-12,a.y,28,30,"#e03131");oval(a.x+12,a.y,28,30,"#e03131");
+  line("#6b4423",4,a.x,a.y-24,a.x+4,a.y-37);oval(a.x+15,a.y-33,11,6,"#40c057");
+  cx.fillStyle="#fff";cx.font="bold 24px system-ui,sans-serif";cx.textAlign="center";cx.textBaseline="middle";cx.fillText(a.z,a.x,a.y+2)}
+ const x=boyX,s=Math.sin(walk)*7;
+ line("#364fc7",11,x-7,418,x-9-s,446);line("#364fc7",11,x+7,418,x+9+s,446);
+ cx.fillStyle="#fab005";cx.fillRect(x-17,388,34,34);
+ oval(x,375,17,17,"#ffd8a8");oval(x,365,18,10,"#4a2f1b");
+ oval(x-6,377,2.5,3,"#222");oval(x+6,377,2.5,3,"#222");line("#c2255c",2,x-5,384,x,387,x+5,384);
+ line("#ffd8a8",8,x-15,395,x-30,354);line("#ffd8a8",8,x+15,395,x+30,354);
+ cx.fillStyle="#a9713a";cx.beginPath();cx.moveTo(x-42,330);cx.lineTo(x+42,330);cx.lineTo(x+30,354);cx.lineTo(x-30,354);cx.fill();
+ line("#7a4f26",5,x-44,330,x+44,330);
+ if(msgT>0){cx.fillStyle="rgba(0,0,0,.65)";cx.fillRect(20,210,360,44);cx.fillStyle="#fff";cx.font="18px system-ui,sans-serif";cx.textAlign="center";cx.textBaseline="middle";cx.fillText(msg,200,232,340)}
+ if(paused){cx.fillStyle="#222";cx.font="bold 28px system-ui";cx.textAlign="center";cx.fillText("暂停 Paused",200,180)}}
+function loop(t){if(!st.playing)return;const dt=Math.min((t-last)/1000,.05);last=t;if(!paused)update(dt);if(!st.playing)return;draw();raf=requestAnimationFrame(loop)}
+addEventListener("keydown",e=>{if(!st.playing)return;const k=e.key;
+ if(k==="ArrowLeft"||k==="ArrowRight"){dir=k==="ArrowLeft"?-1:1;target=null;e.preventDefault()}
+ else if(k==="p"||k==="P")setPause(!paused)});
+addEventListener("keyup",e=>{if(e.key.startsWith("Arrow")){dir=0;target=null}});
+function picture(){const c=el("canvas","hero");c.width=400;c.height=270;c.setAttribute("role","img");c.setAttribute("aria-label","A happy boy under an apple tree with lots of apples");cx=c.getContext("2d");
+ const apple=(x,y,r)=>{oval(x-r*.4,y,r,r*1.05,"#e03131");oval(x+r*.4,y,r,r*1.05,"#e03131");line("#6b4423",r*.18,x,y-r*.8,x+r*.15,y-r*1.35);oval(x+r*.6,y-r*1.15,r*.45,r*.22,"#40c057");oval(x-r*.6,y-r*.3,r*.18,r*.28,"#ff8787")};
+ cx.fillStyle="#bfe7ff";cx.fillRect(0,0,400,270);oval(200,290,300,70,"#7cc34a");
+ [[40,30,80],[130,5,85],[230,15,90],[330,5,80],[385,45,60]].forEach(t=>oval(t[0],t[1],t[2],55,"#4c9a3a"));
+ [[35,45,14],[95,25,13],[155,55,14],[250,35,13],[310,55,14],[365,30,13]].forEach(a=>apple(...a));
+ [[70,120,15],[325,125,16],[110,170,11],[292,180,12]].forEach(a=>apple(...a));
+ line("#364fc7",18,183,218,170,252);line("#364fc7",18,217,218,230,252);oval(166,256,14,8,"#6b4423");oval(234,256,14,8,"#6b4423");
+ cx.fillStyle="#fab005";cx.fillRect(170,160,60,62);
+ oval(200,125,37,37,"#ffd8a8");oval(200,100,40,20,"#4a2f1b");
+ line("#222",4,180,124,186,119,192,124);line("#222",4,208,124,214,119,220,124);
+ oval(177,137,7,4,"#ffa8a8");oval(223,137,7,4,"#ffa8a8");oval(200,143,11,9,"#c2255c");
+ [[168,178,14],[200,170,16],[232,178,14],[184,188,13],[217,188,13]].forEach(a=>apple(...a));
+ cx.fillStyle="#a9713a";cx.beginPath();cx.moveTo(140,190);cx.lineTo(260,190);cx.lineTo(242,228);cx.lineTo(158,228);cx.fill();
+ line("#7a4f26",9,137,190,263,190);line("#7a4f26",3,150,209,250,209);
+ line("#ffd8a8",13,172,168,142,200);line("#ffd8a8",13,228,168,258,200);
+ [[45,240,15],[82,250,13],[62,222,12],[345,245,15],[310,252,12],[372,225,11]].forEach(a=>apple(...a));
+ return c}
+function sadPicture(){const c=el("canvas","hero");c.width=400;c.height=270;c.setAttribute("role","img");c.setAttribute("aria-label","Game over: a sad boy sitting among fallen apples");cx=c.getContext("2d");
+ const apple=(x,y,r)=>{oval(x-r*.4,y,r,r*1.05,"#b02a2a");oval(x+r*.4,y,r,r*1.05,"#b02a2a");line("#6b4423",r*.18,x,y-r*.8,x+r*.15,y-r*1.35)};
+ cx.fillStyle="#5c677d";cx.fillRect(0,0,400,270);oval(200,290,300,70,"#55803a");
+ [[95,45],[310,35]].forEach(([x,y])=>{oval(x,y,45,18,"#cfd4dc");oval(x-28,y+7,28,14,"#cfd4dc");oval(x+30,y+7,30,14,"#cfd4dc");[-25,0,25].forEach(d=>line("#9ec5fe",3,x+d,y+30,x+d-5,y+44))});
+ line("#364fc7",18,185,222,145,240);line("#364fc7",18,215,222,255,240);oval(137,244,14,8,"#6b4423");oval(263,244,14,8,"#6b4423");
+ cx.fillStyle="#fab005";cx.fillRect(170,165,60,62);
+ oval(200,132,37,37,"#ffd8a8");oval(200,107,40,20,"#4a2f1b");
+ line("#222",4,180,130,192,136);line("#222",4,220,130,208,136);oval(184,146,4,7,"#74c0fc");oval(216,146,4,7,"#74c0fc");
+ line("#c2255c",4,188,159,200,151,212,159);
+ line("#ffd8a8",13,172,178,150,215);line("#ffd8a8",13,228,178,250,215);
+ cx.save();cx.translate(322,218);cx.rotate(.7);cx.fillStyle="#a9713a";cx.beginPath();cx.moveTo(-45,-20);cx.lineTo(45,-20);cx.lineTo(30,20);cx.lineTo(-30,20);cx.fill();line("#7a4f26",8,-48,-20,48,-20);cx.restore();
+ [[40,245,15],[78,256,12],[110,232,11],[175,252,13],[228,254,11],[298,250,14],[362,246,13],[378,222,10]].forEach(a=>apple(...a));
+ return c}
+function intro(){document.body.classList.remove("playing");const inp=el("input");inp.id="name";inp.maxLength=30;inp.placeholder="你的名字 Your name";inp.value=player;inp.setAttribute("aria-label","Your name");
+ const warn=el("p","warn","");
+ const go=()=>{player=inp.value.trim();if(!player){warn.textContent="请先写名字！Please write your name first.";inp.focus();return}start()};
+ inp.onkeydown=e=>{if(e.key==="Enter"&&!e.isComposing)go()};
+ app.replaceChildren(picture(),
+ el("h2",0,"帮小男孩接苹果！\nHelp the boy catch the apples."),
+ inp,warn,el("button","main","开始 Start",go),
+ el("p",0,"拖动接苹果 · Drag to catch"))}
+const KEY="hsk3-l4-ranking-2";let memory=[];
+function load(){try{const r=JSON.parse(localStorage.getItem(KEY)||"[]");return Array.isArray(r)?r:memory}catch(e){return memory}}
+function save(r){memory=r;try{localStorage.setItem(KEY,JSON.stringify(r))}catch(e){}}
+function ranking(name,score){const all=load(),old=all.find(r=>r.name===name);
+ if(!old)all.push({name,score});else if(score>old.score)old.score=score;
+ all.sort((a,b)=>b.score-a.score);save(all);
+ const box=el("div"),t=el("div","chart"),mine=all.findIndex(r=>r.name===name),top=Math.max(1,...all.map(r=>r.score));
+ all.forEach((r,i)=>{if(i>9&&i!==mine)return;const row=el("div","row"+(i===mine?" me":"")),track=el("div","track"),bar=el("div","fillbar");
+  bar.style.width=Math.max(3,r.score/top*100)+"%";bar.style.animationDelay=i*.12+"s";track.append(bar);
+  row.append(el("span",0,["🥇","🥈","🥉"][i]||i+1),el("span","who",r.name),track,el("span","pts",r.score));t.append(row)});
+ let sure=false;const clr=el("button",0,"清空排行榜 Clear ranking",()=>{if(!sure){sure=true;clr.textContent="再点一次确认 Tap again to clear";return}save([]);box.remove()});
+ box.append(el("h2",0,"🏆 排行榜 Ranking"),el("p",0,"本机最高分 Best scores on this device"),t,clr);return box}
+function finish(win){st.playing=false;dir=0;cancelAnimationFrame(raf);document.body.classList.remove("playing");
+ if(win===null)return results(win);
+ sfx(win?"win":"lose");
+ let done=false,timer=0;const go=()=>{if(done)return;done=true;clearTimeout(timer);results(win)};
+ if(!win){let gone=false,wait=0;const next=()=>{if(gone)return;gone=true;clearTimeout(wait);results(win)};
+  app.replaceChildren(el("h2","over","游戏结束\nGAME OVER"),sadPicture(),el("h2",0,st.name+"  ⭐ "+st.score),el("button","main","🔁 再试一次 Retry",()=>{gone=true;clearTimeout(wait);results(win);start()}),el("button","main","查看成绩 See my result",next));
+  wait=setTimeout(next,6000);return}
+ const art=picture(),pen=cx,base=document.createElement("canvas");base.width=400;base.height=270;base.getContext("2d").drawImage(art,0,0);
+ app.replaceChildren(el("h2","cheer","🎉 太棒了！🎉\nGreat job!"),art,el("h2",0,st.name+"  ⭐ "+st.score),el("button","main","🏆 看排行榜 See ranking",go));
+ const colors=["#e03131","#fab005","#2f9e44","#1c7ed6","#ae3ec9","#ff922b"],bits=Array.from({length:110},()=>({x:Math.random()*400,y:-Math.random()*270,v:60+Math.random()*90,a:Math.random()*6,c:colors[Math.random()*6|0]}));
+ const still=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;let prev=performance.now();
+ const fall=t=>{if(done)return;const dt=Math.max(0,Math.min((t-prev)/1000,.05));prev=t;pen.drawImage(base,0,0);
+  for(const b of bits){b.y+=b.v*dt;b.a+=dt*5;if(b.y>280)b.y=-10;pen.fillStyle=b.c;pen.fillRect(b.x+Math.sin(b.a)*8,b.y,8,5+Math.abs(Math.sin(b.a))*6)}
+  requestAnimationFrame(fall)};
+ if(!still)requestAnimationFrame(fall);
+ timer=setTimeout(go,4500)}
+function results(win){document.body.classList.remove("playing");
+ app.replaceChildren(el("div","q",(win===null?"⏹ 游戏停止 Stopped":win?"🎉 过关了！":"🍎 再试一次！")+" 得分 Score: "+st.score));
+ const done=COUNTS.slice(0,st.level-1).reduce((a,b)=>a+b,0)+st.i;
+ const report=["HSK3 第4课生词","姓名 Name: "+st.name,"得分 Score: "+st.score,"完成 Questions: "+done+"/20","复习 Review: "+(st.missed.join("、")||"无 none"),"时间 Time: "+new Date().toLocaleString()].join("\n");
+ const card=el("div","q report",report),copy=el("button","main","📋 复制成绩 Copy my result",()=>{
+  const no=()=>copy.textContent="请截图 Please take a screenshot";
+  navigator.clipboard?navigator.clipboard.writeText(report).then(()=>copy.textContent="✅ 已复制 Copied",no):no()});
+ const chart=ranking(st.name,st.score);if(win===true)app.append(chart);
+ app.append(card,el("p",0,"把成绩发给老师。Send this result to your teacher (paste it or send a screenshot)."),copy);
+ if(st.missed.length){app.append(el("h2",0,"再复习一下 Review these"));const t=el("table");
+  st.missed.forEach(z=>{const r=el("tr");r.onclick=()=>say(z);word(z).forEach(x=>r.append(el("td",0,x)));t.append(r)});
+  app.append(t,el("p",0,"Tap a row to hear it."))}
+ app.append(el("button","main","再玩一次 Play again",start),el("button","main","换一个学生 New student",()=>{player="";intro()}))}
+window.claude?.hot?.snapshot(()=>st);
+const boot=d=>{if(d&&d.playing&&d.order){st=d;player=d.name||"";play();setPause(true)}else intro()};
+window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
+</script>
+</body>
+</html>
